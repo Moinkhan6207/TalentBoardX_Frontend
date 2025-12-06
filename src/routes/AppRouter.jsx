@@ -6,6 +6,7 @@ import useAuthStore from '../store/authStore';
 import HomePage from '../pages/HomePage';
 import LoginPage from '../pages/Auth/LoginPage';
 import SignupPage from '../pages/Auth/SignupPage';
+import AuthTest from '../components/AuthTest';
 
 // Job Seeker Pages
 import JobListPage from '../pages/Jobseeker/JobListPage';
@@ -44,8 +45,33 @@ const AppRouter = () => {
     <Routes>
       {/* Public Routes */}
       <Route path="/" element={<HomeRedirect />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route path="/signup" element={isAuthenticated ? <Navigate to="/" replace /> : <SignupPage />} />
+      <Route path="/auth-test" element={<AuthTest />} />
+      
+      {/* Job Seeker Routes */}
+      <Route path="/jobs" element={
+        <ProtectedRoute allowedRoles={['jobseeker', 'admin']}>
+          <JobListPage />
+        </ProtectedRoute>
+      } />
+      
+      {/* Employer Routes */}
+      <Route path="/employer/dashboard" element={
+        <ProtectedRoute allowedRoles={['employer', 'admin']}>
+          <EmployerDashboard />
+        </ProtectedRoute>
+      } />
+      
+      {/* Admin Routes */}
+      <Route path="/admin/dashboard" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminDashboard />
+        </ProtectedRoute>
+      } />
+      
+      {/* Fallback Route */}
+      <Route path="*" element={<Navigate to="/" replace />} />
 
       {/* Job Seeker Routes */}
       <Route

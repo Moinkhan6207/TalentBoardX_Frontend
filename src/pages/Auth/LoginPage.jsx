@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { loginUser } from '../../services/authService';
 import useAuthStore from '../../store/authStore';
 
 const LoginPage = () => {
@@ -9,27 +8,56 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   
-  const login = useAuthStore((state) => state.login);
+  const { login, error: authError, clearError } = useAuthStore();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    console.log('Login attempt started for:', email);
 
     try {
-      const { token, user } = await loginUser(email, password);
-      login(token, user);
-
-      // Role-based redirect
-      if (user.role === 'jobseeker') {
-        navigate('/jobs');
-      } else if (user.role === 'employer') {
-        navigate('/employer/dashboard');
-      } else if (user.role === 'admin') {
-        navigate('/admin/dashboard');
-      } else {
-        navigate('/');
+      console.log('Calling login function...');
+      const result = await login(email, password);
+      console.log('Login result:', result);
+      
+      if (result?.success) {
+        console.log('Login successful, waiting for state update...');
+        // Give the store a moment to update
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Get the current user from the store
+        const currentState = useAuthStore.getState();
+        console.log('Current auth state after login:', JSON.stringify(currentState, null, 2));
+        
+        // Get the role from both possible locations
+        const role = currentState.user?.role || currentState.role;
+        console.log('Determined user role:', role);
+        
+        // Store the current path for debugging
+        console.log('Current path before navigation:', window.location.pathname);
+        
+        // Role-based redirect with fallback
+        let redirectPath = '/';
+        
+        switch (role) {
+          case 'jobseeker':
+            redirectPath = '/jobs';
+            break;
+          case 'employer':
+            redirectPath = '/employer/dashboard';
+            break;
+          case 'admin':
+            redirectPath = '/admin/dashboard';
+            break;
+          default:
+            console.warn('Unknown role, redirecting to home');
+            redirectPath = '/';
+        }
+        
+        console.log('Navigating to:', redirectPath);
+        navigate(redirectPath, { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Login failed. Please try again.');

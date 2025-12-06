@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { signupUser } from '../../services/authService';
 import useAuthStore from '../../store/authStore';
-import api from './api';
 
 const SignupPage = () => {
   const [formData, setFormData] = useState({
@@ -15,7 +13,7 @@ const SignupPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   
-  const login = useAuthStore((state) => state.login);
+  const { signup, error: authError, clearError } = useAuthStore();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -40,18 +38,28 @@ const SignupPage = () => {
     }
 
     try {
-      const { token, user } = await signupUser(formData);
-      login(token, user);
+      const result = await signup({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role
+      });
 
-      // Role-based redirect
-      if (user.role === 'jobseeker') {
-        navigate('/jobs');
-      } else if (user.role === 'employer') {
-        navigate('/employer/dashboard');
-      } else if (user.role === 'admin') {
-        navigate('/admin/dashboard');
-      } else {
-        navigate('/');
+      if (result?.success) {
+        // Get the current user from the store after successful signup
+        const currentState = useAuthStore.getState();
+        const user = currentState.user;
+        
+        // Role-based redirect
+        if (user?.role === 'jobseeker') {
+          navigate('/jobs');
+        } else if (user?.role === 'employer') {
+          navigate('/employer/dashboard');
+        } else if (user?.role === 'admin') {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/');
+        }
       }
     } catch (err) {
       setError(err.message || 'Signup failed. Please try again.');
